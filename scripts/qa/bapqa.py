@@ -11,12 +11,25 @@ import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 BASE = os.environ.get("BAP_API_BASE", "http://127.0.0.1:8080/v1").rstrip("/")
 ORIGIN = BASE.rsplit("/v1", 1)[0]
 MYSQL_CONTAINER = os.environ.get("BAP_MYSQL_CONTAINER", "bapmeokja-mysql-1")
+# 카카오 키가 없는 환경(CI)에서는 서버가 주변 식당을 검색하지 않으므로 빈 결과를 허용한다.
+PLACE_SEARCH = os.environ.get("BAP_PLACE_SEARCH", "on") != "off"
+
+# 서버는 한국 시간으로 날짜를 나눈다. 테스트를 실행하는 PC·CI의 시간대와 관계없이 한국 시간으로 "오늘"을 계산한다.
+KST = timezone(timedelta(hours=9))
+
+
+def kst_now() -> datetime:
+    return datetime.now(KST)
+
+
+def kst_today() -> date:
+    return kst_now().date()
 ROOT = Path(__file__).resolve().parents[2]
 RESULT_DIR = ROOT / "docs" / "test" / "results"
 PASSWORD = "Qa!test1234"

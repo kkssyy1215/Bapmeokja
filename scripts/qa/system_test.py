@@ -14,7 +14,7 @@ import sys
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 
-from bapqa import BASE, ORIGIN, PASSWORD, PNG_BYTES, RESULT_DIR, Client, new_user, now_iso
+from bapqa import PLACE_SEARCH, kst_now, kst_today, BASE, ORIGIN, PASSWORD, PNG_BYTES, RESULT_DIR, Client, new_user, now_iso
 
 log = []
 
@@ -97,7 +97,7 @@ def s2_photo_record() -> Scenario:
                   "로그인 + 신체정보 등록 완료")
     c = Client(log)
     signup_and_login(sc, c, "s2")
-    today = date.today().isoformat()
+    today = kst_today().isoformat()
     r = c.call("POST", "/diet/analyze", files={"image": ("chicken_lunch.png", "image/png", PNG_BYTES)})
     analysis = r.data if r.status == 200 else None
     sc.step("음식 사진 업로드 → 분석 결과", "음식 항목 ≥ 1", analysis and len(analysis["items"]),
@@ -118,7 +118,7 @@ def s2_photo_record() -> Scenario:
     r = c.call("GET", "/home/dashboard")
     sc.step("홈 대시보드 섭취량 반영", f"calorieConsumed={total}", r.data and r.data["calorieConsumed"],
             r.status == 200 and r.data["calorieConsumed"] == total)
-    now = datetime.now()
+    now = kst_now()
     r = c.call("GET", "/diet/calendar", params={"year": now.year, "month": now.month})
     sc.step("캘린더에 오늘 날짜 표시", f"{today} 포함", r.data and r.data["recordedDates"],
             r.status == 200 and today in r.data["recordedDates"])
@@ -137,7 +137,7 @@ def s3_manual_edit_delete() -> Scenario:
     sc = Scenario("ST-03", "직접 입력 기록의 수정·삭제", "F04 수동 입력 · F05 수정/삭제", "로그인 + 신체정보 등록 완료")
     c = Client(log)
     signup_and_login(sc, c, "s3")
-    today = date.today().isoformat()
+    today = kst_today().isoformat()
     r = c.call("GET", "/diet/foods/search", params={"keyword": "달걀"})
     foods = r.data["foods"] if r.status == 200 else []
     sc.step("음식 검색 '달걀'", "결과 ≥ 1", len(foods), len(foods) > 0)
@@ -175,7 +175,7 @@ def s4_stats_feedback() -> Scenario:
         r = c.call("POST", "/diet/records/manual", json_body={"mealType": meal, "eatenAt": now_iso(), "items": [
             {"name": f"{meal} 식사", "weightGram": 300, "calorie": kcal, "carb": carb, "protein": protein, "fat": fat}]})
         sc.step(f"{meal} 기록", "201", r.status, r.status == 201)
-    now = datetime.now()
+    now = kst_now()
     today = now.date()
     week_start = date.fromordinal(today.toordinal() - today.weekday()).isoformat()
     for label, path, params in [("일간 통계", "/statistics/daily", {"date": today.isoformat()}),
@@ -226,7 +226,8 @@ def s5_dining_out() -> Scenario:
     sc.step("위치 정보 이용 동의", "200", r.status, r.status == 200)
     r = c.call("GET", "/menu/nearby-stores", params=near)
     stores = r.data["stores"] if r.status == 200 else []
-    sc.step("강남역 반경 1km 매장 조회", "매장 ≥ 1", len(stores), len(stores) > 0)
+    sc.step("강남역 반경 1km 매장 조회", "매장 ≥ 1" if PLACE_SEARCH else "200 (카카오 키 없는 환경)", len(stores),
+            r.status == 200 and (len(stores) > 0 or not PLACE_SEARCH))
     cleanup(c)
     return sc
 
@@ -235,7 +236,7 @@ def s6_home_cooking() -> Scenario:
     sc = Scenario("ST-06", "냉장고 재료로 집밥 추천 → 레시피 → 장보기", "F08-B 집밥 · 냉장고 · 장보기", "로그인 완료")
     c = Client(log)
     signup_and_login(sc, c, "s6")
-    today = date.today().isoformat()
+    today = kst_today().isoformat()
     r = c.call("POST", "/fridge/ingredients", json_body={"ingredients": [
         {"name": "닭가슴살", "quantity": 1, "unit": "팩", "expiryDate": today},
         {"name": "계란", "quantity": 6, "unit": "개"}, {"name": "밥", "quantity": 1, "unit": "공기"}]})

@@ -11,7 +11,7 @@ import sys
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 
-from bapqa import (BASE, ORIGIN, PASSWORD, PNG_BYTES, RESULT_DIR, Client, db_scalar, new_user, now_iso,
+from bapqa import (PLACE_SEARCH, kst_now, kst_today, BASE, ORIGIN, PASSWORD, PNG_BYTES, RESULT_DIR, Client, db_scalar, new_user, now_iso,
                    sql_str, write_log_markdown)
 
 
@@ -46,7 +46,7 @@ def status_case(api_no, endpoint, kind, title, res, expected_status, extra_ok=Tr
 
 
 def main():
-    today = date.today().isoformat()
+    today = kst_today().isoformat()
     a = Client(log)   # 주 사용자
     b = Client(log)   # 권한 검증용 다른 사용자
     anon = Client(log)
@@ -202,7 +202,7 @@ def main():
     r = a.call("POST", "/diet/records/manual", json_body=dict(manual, items=[dict(manual["items"][0], calorie=-10)]))
     status_case(20, "POST /diet/records/manual", "예외", "음수 칼로리", r, 400)
 
-    now = datetime.now()
+    now = kst_now()
     r = a.call("GET", "/diet/calendar", params={"year": now.year, "month": now.month})
     status_case(21, "GET /diet/calendar", "정상", "월간 캘린더에 오늘 표시", r, 200,
                 r.data and today in r.data["recordedDates"], f"{today} 포함")
@@ -287,11 +287,12 @@ def main():
     status_case(13, "POST /users/location-consent", "예외", "agreed 누락", r, 400)
     r = a.call("GET", "/menu/nearby-stores", params=near)
     status_case(52, "GET /menu/nearby-stores", "정상", "동의 후 주변 매장 조회", r, 200,
-                r.data and len(r.data["stores"]) > 0, "매장 ≥ 1")
+                r.data is not None and (len(r.data["stores"]) > 0 or not PLACE_SEARCH),
+                "매장 ≥ 1" if PLACE_SEARCH else "200 (카카오 키 없는 환경: 빈 목록 허용)")
     r = a.call("GET", "/menu/nearby-stores", params=dict(near, keyword="연어 아보카도 포케", radius=1500))
     stores = r.data["stores"] if r.status == 200 and r.data else []
     status_case(52, "GET /menu/nearby-stores", "정상", "메뉴 이름으로 카카오 실제 식당 검색(반경·거리순)", r, 200,
-                len(stores) > 0 and all(x["distance"] <= 1500 for x in stores)
+                (len(stores) > 0 or not PLACE_SEARCH) and all(x["distance"] <= 1500 for x in stores)
                 and [x["distance"] for x in stores] == sorted(x["distance"] for x in stores),
                 "식당 ≥ 1, 1.5km 이내, 거리순")
     r = a.call("GET", "/menu/nearby-stores", params=dict(near, lat=123))

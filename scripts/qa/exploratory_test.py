@@ -12,7 +12,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta, datetime, timezone
 
-from bapqa import ORIGIN, PASSWORD, PNG_BYTES, RESULT_DIR, Client, db_scalar, new_user, now_iso, sql_str
+from bapqa import kst_today, ORIGIN, PASSWORD, PNG_BYTES, RESULT_DIR, Client, db_scalar, new_user, now_iso, sql_str
 
 log = []
 results = []
@@ -83,7 +83,7 @@ def account_cleanup():
     item = analysis["items"][0]
     leaver.call("POST", "/diet/records", json_body={"analyzeId": analysis["analyzeId"], "mealType": "LUNCH", "eatenAt": now_iso(),
                 "items": [{k: item[k] for k in ("itemId", "name", "weightGram", "calorie", "carb", "protein", "fat")}]})
-    meal_image = leaver.call("GET", "/diet/records", params={"date": date.today().isoformat()}).data["records"][0]["thumbnailUrl"]
+    meal_image = leaver.call("GET", "/diet/records", params={"date": kst_today().isoformat()}).data["records"][0]["thumbnailUrl"]
     fetch = lambda url: author.call("GET", "", raw_url=(url if url.startswith("http") else ORIGIN + url), auth=False).status
     check("탈퇴 전 사진 접근", "200, 200", [fetch(post_image), fetch(meal_image)], [fetch(post_image), fetch(meal_image)] == [200, 200])
     leaver.call("DELETE", "/users/account", json_body={"currentPassword": PASSWORD})
