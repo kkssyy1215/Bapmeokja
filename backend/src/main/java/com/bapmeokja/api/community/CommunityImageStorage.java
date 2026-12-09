@@ -66,20 +66,38 @@ public class CommunityImageStorage {
     }
 
     public void delete(String imageUrl) {
-        String prefix = "/v1/uploads/community/";
-        if (imageUrl == null || !imageUrl.startsWith(prefix)) {
+        deleteRecord(imageUrl);
+        deleteFile(imageUrl);
+    }
+
+    /** DB에 저장된 사진을 지운다. 호출한 트랜잭션과 함께 커밋·롤백되도록 트랜잭션 안에서 부른다. */
+    public void deleteRecord(String imageUrl) {
+        String fileName = fileNameOf(imageUrl);
+        if (fileName != null) {
+            repository.deleteById(fileName);
+        }
+    }
+
+    /** 예전 방식으로 디스크에 남은 사진 파일을 지운다. 되돌릴 수 없으므로 커밋 뒤에 부른다. */
+    public void deleteFile(String imageUrl) {
+        String fileName = fileNameOf(imageUrl);
+        if (fileName == null) {
             return;
         }
-        String fileName = imageUrl.substring(prefix.length());
-        if (!fileName.matches("[a-f0-9]{32}\\.(jpg|png|heic)")) {
-            return;
-        }
-        repository.deleteById(fileName);
         try {
             Files.deleteIfExists(directory.resolve(fileName).normalize());
         } catch (IOException ignored) {
             // 게시글 삭제 성공 여부가 파일 정리 실패에 좌우되지 않도록 한다.
         }
+    }
+
+    private static String fileNameOf(String imageUrl) {
+        String prefix = "/v1/uploads/community/";
+        if (imageUrl == null || !imageUrl.startsWith(prefix)) {
+            return null;
+        }
+        String fileName = imageUrl.substring(prefix.length());
+        return fileName.matches("[a-f0-9]{32}\\.(jpg|png|heic)") ? fileName : null;
     }
 
     public void validate(MultipartFile file) {

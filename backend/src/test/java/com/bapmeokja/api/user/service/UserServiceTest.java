@@ -114,7 +114,11 @@ class UserServiceTest {
 
         // 회귀 테스트(BUG-007, BUG-009): 카운터를 먼저 정리하고, 탈퇴자의 사진 파일도 지운다.
         verify(communityPostRepository).releaseCountersOfUser(7L);
-        verify(communityImageStorage).delete("/v1/uploads/community/a.jpg");
+        // 회귀 테스트(BUG-022): DB에 저장된 게시글 사진은 사용자 삭제 전에, 같은 트랜잭션 안에서 지운다.
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(communityImageStorage, userRepository);
+        order.verify(communityImageStorage).deleteRecord("/v1/uploads/community/a.jpg");
+        order.verify(userRepository).delete(user);
+        verify(communityImageStorage).deleteFile("/v1/uploads/community/a.jpg");
         verify(dietImageStorage).delete("/uploads/diet/b.jpg");
 
         verify(refreshTokenRepository).deleteAllByUserId(7L);
