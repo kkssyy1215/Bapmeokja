@@ -1,24 +1,24 @@
 {
   "summary": {
-    "executedAt": "2026-11-03 13:37:50",
+    "executedAt": "2026-12-10 02:02:12",
     "server": "http://127.0.0.1:8080/v1",
-    "apiTotal": 57,
-    "apiCovered": 57,
-    "apiAllPassed": 57,
-    "caseTotal": 136,
-    "casePassed": 136,
+    "apiTotal": 59,
+    "apiCovered": 59,
+    "apiAllPassed": 59,
+    "caseTotal": 147,
+    "casePassed": 147,
     "byKind": {
       "정상": {
-        "total": 67,
-        "passed": 67
+        "total": 72,
+        "passed": 72
       },
       "예외": {
-        "total": 56,
-        "passed": 56
+        "total": 59,
+        "passed": 59
       },
       "DB검증": {
-        "total": 13,
-        "passed": 13
+        "total": 16,
+        "passed": 16
       }
     },
     "failedApis": [],
@@ -391,8 +391,8 @@
       "endpoint": "POST /diet/analyze",
       "kind": "DB검증",
       "title": "ai_analyses/ai_analysis_items 저장",
-      "expected": "2 rows",
-      "actual": "2",
+      "expected": "1 rows",
+      "actual": "1",
       "passed": true
     },
     {
@@ -461,8 +461,8 @@
       "endpoint": "POST /diet/records",
       "kind": "DB검증",
       "title": "diet_records.total_calorie = 항목 합계",
-      "expected": "243",
-      "actual": "243",
+      "expected": "450",
+      "actual": "450",
       "passed": true
     },
     {
@@ -511,7 +511,7 @@
       "endpoint": "GET /diet/calendar",
       "kind": "정상",
       "title": "월간 캘린더에 오늘 표시",
-      "expected": "200 + 2026-11-03 포함",
+      "expected": "200 + 2026-12-10 포함",
       "actual": "200",
       "passed": true
     },
@@ -631,7 +631,7 @@
       "endpoint": "GET /home/dashboard",
       "kind": "정상",
       "title": "기록 후 섭취 칼로리 반영",
-      "expected": "200 + calorieConsumed=433",
+      "expected": "200 + calorieConsumed=640",
       "actual": "200",
       "passed": true
     },
@@ -819,6 +819,16 @@
       "case_id": "IT-080",
       "api_no": 52,
       "endpoint": "GET /menu/nearby-stores",
+      "kind": "정상",
+      "title": "메뉴 이름으로 카카오 실제 식당 검색(반경·거리순)",
+      "expected": "200 + 식당 ≥ 1, 1.5km 이내, 거리순",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case_id": "IT-081",
+      "api_no": 52,
+      "endpoint": "GET /menu/nearby-stores",
       "kind": "예외",
       "title": "위도 범위 오류",
       "expected": "400",
@@ -826,7 +836,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-081",
+      "case_id": "IT-082",
       "api_no": 52,
       "endpoint": "GET /menu/nearby-stores",
       "kind": "예외",
@@ -836,7 +846,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-082",
+      "case_id": "IT-083",
       "api_no": 30,
       "endpoint": "POST /fridge/ingredients",
       "kind": "정상",
@@ -846,7 +856,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-083",
+      "case_id": "IT-084",
       "api_no": 30,
       "endpoint": "POST /fridge/ingredients",
       "kind": "DB검증",
@@ -856,7 +866,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-084",
+      "case_id": "IT-085",
       "api_no": 30,
       "endpoint": "POST /fridge/ingredients",
       "kind": "예외",
@@ -866,7 +876,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-085",
+      "case_id": "IT-086",
       "api_no": 31,
       "endpoint": "GET /fridge/ingredients",
       "kind": "정상",
@@ -876,7 +886,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-086",
+      "case_id": "IT-087",
       "api_no": 32,
       "endpoint": "PUT /fridge/ingredients/{ingredientId}",
       "kind": "정상",
@@ -886,7 +896,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-087",
+      "case_id": "IT-088",
       "api_no": 32,
       "endpoint": "PUT /fridge/ingredients/{ingredientId}",
       "kind": "DB검증",
@@ -896,7 +906,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-088",
+      "case_id": "IT-089",
       "api_no": 32,
       "endpoint": "PUT /fridge/ingredients/{ingredientId}",
       "kind": "예외",
@@ -906,7 +916,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-089",
+      "case_id": "IT-090",
       "api_no": 53,
       "endpoint": "GET /menu/recommend/home-cooking",
       "kind": "정상",
@@ -916,7 +926,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-090",
+      "case_id": "IT-091",
       "api_no": 54,
       "endpoint": "GET /menu/recipes",
       "kind": "정상",
@@ -926,7 +936,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-091",
+      "case_id": "IT-092",
       "api_no": 54,
       "endpoint": "GET /menu/recipes",
       "kind": "예외",
@@ -936,7 +946,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-092",
+      "case_id": "IT-093",
       "api_no": 55,
       "endpoint": "GET /menu/recipes/{recipeId}",
       "kind": "정상",
@@ -946,7 +956,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-093",
+      "case_id": "IT-094",
       "api_no": 55,
       "endpoint": "GET /menu/recipes/{recipeId}",
       "kind": "예외",
@@ -956,7 +966,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-094",
+      "case_id": "IT-095",
       "api_no": 56,
       "endpoint": "POST /menu/recommend/leftover",
       "kind": "정상",
@@ -966,7 +976,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-095",
+      "case_id": "IT-096",
       "api_no": 57,
       "endpoint": "GET /menu/recipes/{recipeId}/shopping-list",
       "kind": "정상",
@@ -976,7 +986,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-096",
+      "case_id": "IT-097",
       "api_no": 57,
       "endpoint": "GET /menu/recipes/{recipeId}/shopping-list",
       "kind": "예외",
@@ -986,7 +996,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-097",
+      "case_id": "IT-098",
       "api_no": 33,
       "endpoint": "DELETE /fridge/ingredients/{ingredientId}",
       "kind": "예외",
@@ -996,7 +1006,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-098",
+      "case_id": "IT-099",
       "api_no": 33,
       "endpoint": "DELETE /fridge/ingredients/{ingredientId}",
       "kind": "정상",
@@ -1006,7 +1016,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-099",
+      "case_id": "IT-100",
       "api_no": 33,
       "endpoint": "DELETE /fridge/ingredients/{ingredientId}",
       "kind": "DB검증",
@@ -1016,7 +1026,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-100",
+      "case_id": "IT-101",
       "api_no": 35,
       "endpoint": "POST /community/analyze-image",
       "kind": "정상",
@@ -1026,7 +1036,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-101",
+      "case_id": "IT-102",
       "api_no": 35,
       "endpoint": "POST /community/analyze-image",
       "kind": "예외",
@@ -1036,7 +1046,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-102",
+      "case_id": "IT-103",
       "api_no": 36,
       "endpoint": "POST /community/posts",
       "kind": "정상",
@@ -1046,7 +1056,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-103",
+      "case_id": "IT-104",
       "api_no": 36,
       "endpoint": "POST /community/posts",
       "kind": "DB검증",
@@ -1056,7 +1066,17 @@
       "passed": true
     },
     {
-      "case_id": "IT-104",
+      "case_id": "IT-105",
+      "api_no": 36,
+      "endpoint": "POST /community/posts",
+      "kind": "DB검증",
+      "title": "분석한 음식 이름(food_name) 저장",
+      "expected": "닭가슴살 포케",
+      "actual": "닭가슴살 포케",
+      "passed": true
+    },
+    {
+      "case_id": "IT-106",
       "api_no": 36,
       "endpoint": "POST /community/posts",
       "kind": "예외",
@@ -1066,7 +1086,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-105",
+      "case_id": "IT-107",
       "api_no": 34,
       "endpoint": "GET /community/posts",
       "kind": "정상",
@@ -1076,7 +1096,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-106",
+      "case_id": "IT-108",
       "api_no": 34,
       "endpoint": "GET /community/posts",
       "kind": "예외",
@@ -1086,7 +1106,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-107",
+      "case_id": "IT-109",
       "api_no": 34,
       "endpoint": "GET /community/posts",
       "kind": "예외",
@@ -1096,7 +1116,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-108",
+      "case_id": "IT-110",
       "api_no": 37,
       "endpoint": "GET /community/posts/{postId}",
       "kind": "정상",
@@ -1106,7 +1126,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-109",
+      "case_id": "IT-111",
       "api_no": 43,
       "endpoint": "GET /v1/uploads/community/{fileName}",
       "kind": "정상",
@@ -1116,7 +1136,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-110",
+      "case_id": "IT-112",
       "api_no": 43,
       "endpoint": "GET /v1/uploads/community/{fileName}",
       "kind": "예외",
@@ -1126,7 +1146,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-111",
+      "case_id": "IT-113",
       "api_no": 38,
       "endpoint": "PUT /community/posts/{postId}",
       "kind": "예외",
@@ -1136,7 +1156,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-112",
+      "case_id": "IT-114",
       "api_no": 38,
       "endpoint": "PUT /community/posts/{postId}",
       "kind": "정상",
@@ -1146,7 +1166,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-113",
+      "case_id": "IT-115",
       "api_no": 40,
       "endpoint": "POST /community/posts/{postId}/comments",
       "kind": "정상",
@@ -1156,7 +1176,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-114",
+      "case_id": "IT-116",
       "api_no": 40,
       "endpoint": "POST /community/posts/{postId}/comments",
       "kind": "예외",
@@ -1166,7 +1186,67 @@
       "passed": true
     },
     {
-      "case_id": "IT-115",
+      "case_id": "IT-117",
+      "api_no": 58,
+      "endpoint": "PUT /community/posts/{postId}/comments/{commentId}",
+      "kind": "정상",
+      "title": "본인 댓글 수정",
+      "expected": "200",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case_id": "IT-118",
+      "api_no": 58,
+      "endpoint": "PUT /community/posts/{postId}/comments/{commentId}",
+      "kind": "DB검증",
+      "title": "comments.content 수정 반영",
+      "expected": "정말 맛있어 보여요",
+      "actual": "정말 맛있어 보여요",
+      "passed": true
+    },
+    {
+      "case_id": "IT-119",
+      "api_no": 58,
+      "endpoint": "PUT /community/posts/{postId}/comments/{commentId}",
+      "kind": "예외",
+      "title": "타인 댓글 수정 차단",
+      "expected": "403 또는 404",
+      "actual": "403",
+      "passed": true
+    },
+    {
+      "case_id": "IT-120",
+      "api_no": 58,
+      "endpoint": "PUT /community/posts/{postId}/comments/{commentId}",
+      "kind": "예외",
+      "title": "빈 내용으로 수정",
+      "expected": "400",
+      "actual": "400 VALID_010",
+      "passed": true
+    },
+    {
+      "case_id": "IT-121",
+      "api_no": 40,
+      "endpoint": "POST /community/posts/{postId}/comments",
+      "kind": "정상",
+      "title": "답글 등록(parentCommentId)",
+      "expected": "201",
+      "actual": "201",
+      "passed": true
+    },
+    {
+      "case_id": "IT-122",
+      "api_no": 40,
+      "endpoint": "POST /community/posts/{postId}/comments",
+      "kind": "DB검증",
+      "title": "답글의 parent_id 저장",
+      "expected": "cmt_38b07acf756e45b2",
+      "actual": "cmt_38b07acf756e45b2",
+      "passed": true
+    },
+    {
+      "case_id": "IT-123",
       "api_no": 42,
       "endpoint": "POST /community/posts/{postId}/likes",
       "kind": "정상",
@@ -1176,7 +1256,17 @@
       "passed": true
     },
     {
-      "case_id": "IT-116",
+      "case_id": "IT-124",
+      "api_no": 34,
+      "endpoint": "GET /community/posts",
+      "kind": "정상",
+      "title": "목록에 내 좋아요 표시(isLiked)",
+      "expected": "200 + isLiked=true",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case_id": "IT-125",
       "api_no": 42,
       "endpoint": "POST /community/posts/{postId}/likes",
       "kind": "정상",
@@ -1186,17 +1276,17 @@
       "passed": true
     },
     {
-      "case_id": "IT-117",
+      "case_id": "IT-126",
       "api_no": 37,
       "endpoint": "GET /community/posts/{postId}",
       "kind": "정상",
-      "title": "댓글 수 반영",
-      "expected": "200 + commentCount=1",
+      "title": "댓글 수 반영(댓글 1·답글 1)",
+      "expected": "200 + commentCount=2",
       "actual": "200",
       "passed": true
     },
     {
-      "case_id": "IT-118",
+      "case_id": "IT-127",
       "api_no": 41,
       "endpoint": "DELETE /community/posts/{postId}/comments/{commentId}",
       "kind": "예외",
@@ -1206,7 +1296,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-119",
+      "case_id": "IT-128",
       "api_no": 41,
       "endpoint": "DELETE /community/posts/{postId}/comments/{commentId}",
       "kind": "정상",
@@ -1216,7 +1306,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-120",
+      "case_id": "IT-129",
       "api_no": 39,
       "endpoint": "DELETE /community/posts/{postId}",
       "kind": "예외",
@@ -1226,7 +1316,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-121",
+      "case_id": "IT-130",
       "api_no": 39,
       "endpoint": "DELETE /community/posts/{postId}",
       "kind": "정상",
@@ -1236,7 +1326,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-122",
+      "case_id": "IT-131",
       "api_no": 37,
       "endpoint": "GET /community/posts/{postId}",
       "kind": "예외",
@@ -1246,7 +1336,27 @@
       "passed": true
     },
     {
-      "case_id": "IT-123",
+      "case_id": "IT-132",
+      "api_no": 59,
+      "endpoint": "GET /location/approximate",
+      "kind": "정상",
+      "title": "네트워크 기준 위치 조회(로컬은 헤더가 없어 data=null)",
+      "expected": "200 + data null 또는 lat·lng",
+      "actual": "200",
+      "passed": true
+    },
+    {
+      "case_id": "IT-133",
+      "api_no": 59,
+      "endpoint": "GET /location/approximate",
+      "kind": "예외",
+      "title": "토큰 없이 조회",
+      "expected": "401",
+      "actual": "401 AUTH_003",
+      "passed": true
+    },
+    {
+      "case_id": "IT-134",
       "api_no": 25,
       "endpoint": "DELETE /diet/records/{recordId}",
       "kind": "예외",
@@ -1256,7 +1366,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-124",
+      "case_id": "IT-135",
       "api_no": 25,
       "endpoint": "DELETE /diet/records/{recordId}",
       "kind": "정상",
@@ -1266,7 +1376,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-125",
+      "case_id": "IT-136",
       "api_no": 25,
       "endpoint": "DELETE /diet/records/{recordId}",
       "kind": "정상",
@@ -1276,7 +1386,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-126",
+      "case_id": "IT-137",
       "api_no": 15,
       "endpoint": "PUT /users/password",
       "kind": "예외",
@@ -1286,7 +1396,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-127",
+      "case_id": "IT-138",
       "api_no": 15,
       "endpoint": "PUT /users/password",
       "kind": "예외",
@@ -1296,7 +1406,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-128",
+      "case_id": "IT-139",
       "api_no": 15,
       "endpoint": "PUT /users/password",
       "kind": "정상",
@@ -1306,7 +1416,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-129",
+      "case_id": "IT-140",
       "api_no": 15,
       "endpoint": "PUT /users/password",
       "kind": "정상",
@@ -1316,7 +1426,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-130",
+      "case_id": "IT-141",
       "api_no": 1,
       "endpoint": "POST /auth/login",
       "kind": "정상",
@@ -1326,7 +1436,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-131",
+      "case_id": "IT-142",
       "api_no": 7,
       "endpoint": "POST /auth/logout",
       "kind": "정상",
@@ -1336,7 +1446,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-132",
+      "case_id": "IT-143",
       "api_no": 7,
       "endpoint": "POST /auth/logout",
       "kind": "정상",
@@ -1346,7 +1456,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-133",
+      "case_id": "IT-144",
       "api_no": 16,
       "endpoint": "DELETE /users/account",
       "kind": "예외",
@@ -1356,7 +1466,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-134",
+      "case_id": "IT-145",
       "api_no": 16,
       "endpoint": "DELETE /users/account",
       "kind": "정상",
@@ -1366,7 +1476,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-135",
+      "case_id": "IT-146",
       "api_no": 16,
       "endpoint": "DELETE /users/account",
       "kind": "DB검증",
@@ -1376,7 +1486,7 @@
       "passed": true
     },
     {
-      "case_id": "IT-136",
+      "case_id": "IT-147",
       "api_no": 16,
       "endpoint": "DELETE /users/account",
       "kind": "정상",

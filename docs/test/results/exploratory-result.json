@@ -1,10 +1,12 @@
 {
   "summary": {
-    "executedAt": "2026-11-03 13:38:33",
+    "executedAt": "2026-12-10 01:59:01",
     "total": 40,
     "passed": 40,
     "requestCount": 146,
-    "serverErrors": []
+    "serverErrors": [
+      "POST /v1/diet/analyze"
+    ]
   },
   "cases": [
     {
@@ -194,9 +196,9 @@
       "passed": true
     },
     {
-      "title": "10MB 바로 아래 사진",
-      "expected": "200",
-      "actual": "200",
+      "title": "10MB 바로 아래 사진(업로드 한도 통과)",
+      "expected": "400·413·500 아님",
+      "actual": "502 AI_001",
       "passed": true
     },
     {
@@ -220,7 +222,7 @@
     {
       "title": "경로 조작 파일명 업로드",
       "expected": "500 없음, 저장 경로 고정",
-      "actual": "200",
+      "actual": "200 None",
       "passed": true
     },
     {

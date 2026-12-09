@@ -1,4 +1,4 @@
-"""밥먹자 통합 테스트 (API ↔ DB): 실행 중인 서버의 57개 API를 정상·예외 케이스로 호출하고 DB 반영을 확인한다.
+"""밥먹자 통합 테스트 (API ↔ DB): 실행 중인 서버의 59개 API를 정상·예외 케이스로 호출하고 DB 반영을 확인한다.
 
 실행: python3 scripts/qa/integration_test.py
 결과: docs/test/results/integration-result.json, integration-api-log.md
@@ -288,6 +288,12 @@ def main():
     r = a.call("GET", "/menu/nearby-stores", params=near)
     status_case(52, "GET /menu/nearby-stores", "정상", "동의 후 주변 매장 조회", r, 200,
                 r.data and len(r.data["stores"]) > 0, "매장 ≥ 1")
+    r = a.call("GET", "/menu/nearby-stores", params=dict(near, keyword="연어 아보카도 포케", radius=1500))
+    stores = r.data["stores"] if r.status == 200 and r.data else []
+    status_case(52, "GET /menu/nearby-stores", "정상", "메뉴 이름으로 카카오 실제 식당 검색(반경·거리순)", r, 200,
+                len(stores) > 0 and all(x["distance"] <= 1500 for x in stores)
+                and [x["distance"] for x in stores] == sorted(x["distance"] for x in stores),
+                "식당 ≥ 1, 1.5km 이내, 거리순")
     r = a.call("GET", "/menu/nearby-stores", params=dict(near, lat=123))
     status_case(52, "GET /menu/nearby-stores", "예외", "위도 범위 오류", r, 400)
     r = a.call("GET", "/menu/nearby-stores", params=dict(near, lat="north"))
@@ -363,6 +369,12 @@ def main():
     status_case(36, "POST /community/posts", "정상", "사진 포함 게시글 등록", r, 201)
     cnt = db_scalar(f"select count(*) from posts where id={sql_str(post_id or '')} and image_url is not null")
     check(36, "POST /community/posts", "DB검증", "posts 저장(image_url 포함)", "1", cnt, cnt == "1")
+    r = a.call("POST", "/community/posts", form={"content": "음식 이름 저장 확인", "foodName": "닭가슴살 포케", "calorie": 521})
+    named_id = r.data["postId"] if r.status == 201 else ""
+    food = db_scalar(f"select food_name from posts where id={sql_str(named_id)}")
+    check(36, "POST /community/posts", "DB검증", "분석한 음식 이름(food_name) 저장", "닭가슴살 포케", food, food == "닭가슴살 포케")
+    if named_id:
+        a.call("DELETE", f"/community/posts/{named_id}")
     r = a.call("POST", "/community/posts", form={"content": "   "})
     status_case(36, "POST /community/posts", "예외", "빈 내용", r, 400)
     r = b.call("GET", "/community/posts", params={"page": 0, "size": 20})
@@ -393,15 +405,34 @@ def main():
     check(40, "POST /community/posts/{postId}/comments", "정상", "댓글 등록", "201", r.status, r.status == 201)
     r = b.call("POST", f"/community/posts/{post_id}/comments", json_body={"content": ""})
     status_case(40, "POST /community/posts/{postId}/comments", "예외", "빈 댓글", r, 400)
+    # ---------- 댓글 수정·답글 (58) ----------
+    r = b.call("PUT", f"/community/posts/{post_id}/comments/{comment_id}", json_body={"content": "정말 맛있어 보여요"})
+    status_case(58, "PUT /community/posts/{postId}/comments/{commentId}", "정상", "본인 댓글 수정", r, 200)
+    body = db_scalar(f"select content from comments where id={sql_str(comment_id or '')}")
+    check(58, "PUT /community/posts/{postId}/comments/{commentId}", "DB검증", "comments.content 수정 반영",
+          "정말 맛있어 보여요", body, body == "정말 맛있어 보여요")
+    r = a.call("PUT", f"/community/posts/{post_id}/comments/{comment_id}", json_body={"content": "남의 댓글 수정"})
+    check(58, "PUT /community/posts/{postId}/comments/{commentId}", "예외", "타인 댓글 수정 차단", "403 또는 404",
+          r.status, r.status in (403, 404))
+    r = b.call("PUT", f"/community/posts/{post_id}/comments/{comment_id}", json_body={"content": "  "})
+    status_case(58, "PUT /community/posts/{postId}/comments/{commentId}", "예외", "빈 내용으로 수정", r, 400)
+    r = a.call("POST", f"/community/posts/{post_id}/comments", json_body={"content": "감사해요!", "parentCommentId": comment_id})
+    reply_id = r.data["commentId"] if r.status in (200, 201) else None
+    check(40, "POST /community/posts/{postId}/comments", "정상", "답글 등록(parentCommentId)", "201", r.status, r.status == 201)
+    parent = db_scalar(f"select parent_id from comments where id={sql_str(reply_id or '')}")
+    check(40, "POST /community/posts/{postId}/comments", "DB검증", "답글의 parent_id 저장", comment_id, parent, parent == comment_id)
     r = b.call("POST", f"/community/posts/{post_id}/likes")
     status_case(42, "POST /community/posts/{postId}/likes", "정상", "좋아요 등록", r, 200,
                 r.data and r.data["isLiked"] is True and r.data["likeCount"] == 1, "isLiked=true, count=1")
+    r = b.call("GET", "/community/posts", params={"page": 0, "size": 20})
+    status_case(34, "GET /community/posts", "정상", "목록에 내 좋아요 표시(isLiked)", r, 200,
+                r.data and any(p["postId"] == post_id and p.get("isLiked") is True for p in r.data["posts"]), "isLiked=true")
     r = b.call("POST", f"/community/posts/{post_id}/likes")
     status_case(42, "POST /community/posts/{postId}/likes", "정상", "좋아요 취소(토글)", r, 200,
                 r.data and r.data["isLiked"] is False and r.data["likeCount"] == 0, "isLiked=false, count=0")
     r = a.call("GET", f"/community/posts/{post_id}")
-    status_case(37, "GET /community/posts/{postId}", "정상", "댓글 수 반영", r, 200,
-                r.data and r.data["commentCount"] == 1, "commentCount=1")
+    status_case(37, "GET /community/posts/{postId}", "정상", "댓글 수 반영(댓글 1·답글 1)", r, 200,
+                r.data and r.data["commentCount"] == 2, "commentCount=2")
     r = a.call("DELETE", f"/community/posts/{post_id}/comments/{comment_id}")
     check(41, "DELETE /community/posts/{postId}/comments/{commentId}", "예외", "타인 댓글 삭제 차단", "403 또는 404",
           r.status, r.status in (403, 404))
@@ -414,6 +445,13 @@ def main():
     status_case(39, "DELETE /community/posts/{postId}", "정상", "본인 게시글 삭제", r, 200)
     r = a.call("GET", f"/community/posts/{post_id}")
     status_case(37, "GET /community/posts/{postId}", "예외", "삭제된 게시글 조회", r, 404)
+
+    # ---------- 대략적인 위치 (59) ----------
+    r = a.call("GET", "/location/approximate")
+    status_case(59, "GET /location/approximate", "정상", "네트워크 기준 위치 조회(로컬은 헤더가 없어 data=null)", r, 200,
+                r.status == 200 and (r.data is None or ("lat" in r.data and "lng" in r.data)), "data null 또는 lat·lng")
+    r = anon.call("GET", "/location/approximate", auth=False)
+    status_case(59, "GET /location/approximate", "예외", "토큰 없이 조회", r, 401)
 
     # ---------- 식단 삭제 (25) ----------
     r = b.call("DELETE", f"/diet/records/{rec1}")
@@ -467,7 +505,7 @@ def main():
     summary = {
         "executedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "server": BASE,
-        "apiTotal": 57,
+        "apiTotal": 59,
         "apiCovered": len(covered),
         "apiAllPassed": sum(api_pass.values()),
         "caseTotal": len(cases),
@@ -475,7 +513,7 @@ def main():
         "byKind": {k: {"total": sum(c.kind == k for c in cases), "passed": sum(c.kind == k and c.passed for c in cases)}
                    for k in ("정상", "예외", "DB검증")},
         "failedApis": [n for n, ok in api_pass.items() if not ok],
-        "missingApis": [n for n in range(1, 58) if n not in covered],
+        "missingApis": [n for n in range(1, 60) if n not in covered],
     }
     (RESULT_DIR / "integration-result.json").write_text(
         json.dumps({"summary": summary, "cases": [asdict(c) for c in cases]}, ensure_ascii=False, indent=2),

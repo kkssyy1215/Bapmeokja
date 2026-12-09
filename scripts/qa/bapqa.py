@@ -21,8 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULT_DIR = ROOT / "docs" / "test" / "results"
 PASSWORD = "Qa!test1234"
 
-# 1x1 PNG, 실제 이미지 바이트
-PNG_BYTES = bytes.fromhex(
+# 사진 분석 API는 실제 Gemini가 판독하므로 음식이 담긴 사진을 보낸다.
+# 사진 파일이 없으면 1x1 PNG를 쓴다(이 경우 Gemini는 음식 없음으로 판단한다).
+_MEAL_PHOTO = ROOT / "e2e" / "fixtures" / "meal.png"
+PNG_BYTES = _MEAL_PHOTO.read_bytes() if _MEAL_PHOTO.exists() else bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000d49444154789c6360f8cfc0f01f0005000201a5f6"
     "45400000000049454e44ae426082"
@@ -132,7 +134,7 @@ def redact(value):
 
 def db_scalar(sql: str) -> str:
     cmd = ["docker", "exec", MYSQL_CONTAINER, "sh", "-c",
-           f'mysql -ubapmeokja -p"$MYSQL_PASSWORD" bapmeokja -N -B -e "{sql}" 2>/dev/null']
+           f'mysql --default-character-set=utf8mb4 -ubapmeokja -p"$MYSQL_PASSWORD" bapmeokja -N -B -e "{sql}" 2>/dev/null']
     out = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     return out.stdout.strip()
 
