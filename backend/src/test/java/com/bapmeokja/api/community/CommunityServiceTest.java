@@ -3,6 +3,7 @@ package com.bapmeokja.api.community;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -72,9 +74,40 @@ class CommunityServiceTest {
     }
 
     @Test
+    void analyzedFoodNameIsKeptWithTheNutrition() {
+        ArgumentCaptor<CommunityPost> saved = ArgumentCaptor.forClass(CommunityPost.class);
+
+        service.createPost(null, "점심", null, "  닭가슴살 포케 ", 521, 57.0, 31.0, 19.0);
+        service.createPost(null, "저녁", null, null, 400, null, null, null);
+        service.createPost(null, "간식", null, "사과", null, null, null, null);
+
+        verify(postRepository, times(3)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(CommunityPost::getFoodName)
+                .containsExactly("닭가슴살 포케", "식사", null);
+    }
+
+    @Test
+    void listMarksThePostsTheUserHasLiked() {
+        CommunityPost liked = post(me);
+        when(liked.getId()).thenReturn("post_liked");
+        when(liked.getContent()).thenReturn("좋아요 누른 글");
+        CommunityPost other = post(me);
+        when(other.getId()).thenReturn("post_other");
+        when(other.getContent()).thenReturn("다른 글");
+        when(postRepository.findAllByOrderByCreatedAtDesc(any()))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(liked, other)));
+        when(likeRepository.findLikedPostIds(1L, List.of("post_liked", "post_other"))).thenReturn(List.of("post_liked"));
+
+        List<CommunityDtos.PostSummary> posts = service.getPosts(0, 20).posts();
+
+        assertThat(posts).extracting(CommunityDtos.PostSummary::postId, CommunityDtos.PostSummary::isLiked)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("post_liked", true), org.assertj.core.groups.Tuple.tuple("post_other", false));
+    }
+
+    @Test
     void blankPostIsRejectedBeforeAnythingIsStored() {
         assertFailsWith(ErrorCode.REQUIRED_VALUE_MISSING,
-                () -> service.createPost(IMAGE, "   ", null, null, null, null, null));
+                () -> service.createPost(IMAGE, "   ", null, null, null, null, null, null));
         verify(imageStorage, never()).store(any());
         verify(postRepository, never()).save(any());
     }
@@ -82,15 +115,15 @@ class CommunityServiceTest {
     @Test
     void outOfRangeNutritionIsRejected() {
         assertFailsWith(ErrorCode.INVALID_PARAMETER,
-                () -> service.createPost(null, "점심", null, 10_001, null, null, null));
+                () -> service.createPost(null, "점심", null, null, 10_001, null, null, null));
         assertFailsWith(ErrorCode.INVALID_PARAMETER,
-                () -> service.createPost(null, "점심", null, null, -1.0, null, null));
+                () -> service.createPost(null, "점심", null, null, null, -1.0, null, null));
     }
 
     @Test
     void malformedMealTimeIsRejected() {
         assertFailsWith(ErrorCode.INVALID_PARAMETER,
-                () -> service.createPost(null, "점심", "어제", null, null, null, null));
+                () -> service.createPost(null, "점심", "어제", null, null, null, null, null));
     }
 
     @Test
@@ -128,6 +161,72 @@ class CommunityServiceTest {
 
         assertFailsWith(ErrorCode.FORBIDDEN, () -> service.deleteComment("post", "cmt"));
         verify(commentRepository, never()).delete(any());
+    }
+
+    @Test
+    void aReplyToAReplyIsAttachedToTheOriginalComment() {
+        CommunityPost post = post(user(2L));
+        when(postRepository.findLockedById("post")).thenReturn(Optional.of(post));
+        CommunityComment reply = mock(CommunityComment.class);
+        when(reply.getParentId()).thenReturn("root");
+        when(commentRepository.findByIdAndPost_Id("reply", "post")).thenReturn(Optional.of(reply));
+        ArgumentCaptor<CommunityComment> saved = ArgumentCaptor.forClass(CommunityComment.class);
+
+        service.createComment("post", new CommunityDtos.CreateCommentRequest("답글", "reply"));
+
+        verify(commentRepository).save(saved.capture());
+        assertThat(saved.getValue().getParentId()).isEqualTo("root");
+    }
+
+    @Test
+    void replyingToACommentOfAnotherPostFails() {
+        CommunityPost post = post(user(2L));
+        when(postRepository.findLockedById("post")).thenReturn(Optional.of(post));
+        when(commentRepository.findByIdAndPost_Id("other", "post")).thenReturn(Optional.empty());
+
+        assertFailsWith(ErrorCode.RESOURCE_NOT_FOUND, () -> service.createComment("post", new CommunityDtos.CreateCommentRequest("답글", "other")));
+        verify(commentRepository, never()).save(any());
+    }
+
+    @Test
+    void deletingACommentAlsoRemovesItsReplies() {
+        CommunityPost post = post(user(2L));
+        when(postRepository.findLockedById("post")).thenReturn(Optional.of(post));
+        CommunityComment comment = mock(CommunityComment.class);
+        when(comment.getUser()).thenReturn(me);
+        when(commentRepository.findByIdAndPost_Id("cmt", "post")).thenReturn(Optional.of(comment));
+        CommunityComment first = mock(CommunityComment.class);
+        CommunityComment second = mock(CommunityComment.class);
+        List<CommunityComment> replies = List.of(first, second);
+        when(commentRepository.findAllByPost_IdAndParentId("post", "cmt")).thenReturn(replies);
+
+        service.deleteComment("post", "cmt");
+
+        verify(commentRepository).deleteAll(replies);
+        verify(commentRepository).delete(comment);
+        verify(post, times(3)).decreaseCommentCount();
+    }
+
+    @Test
+    void onlyTheAuthorCanEditAComment() {
+        CommunityComment comment = mock(CommunityComment.class);
+        User other = user(2L);
+        when(comment.getUser()).thenReturn(other);
+        when(commentRepository.findByIdAndPost_Id("cmt", "post")).thenReturn(Optional.of(comment));
+
+        assertFailsWith(ErrorCode.FORBIDDEN, () -> service.updateComment("post", "cmt", new CommunityDtos.UpdateCommentRequest("수정")));
+        verify(comment, never()).updateContent(any());
+    }
+
+    @Test
+    void theAuthorCanEditACommentWithTrimmedContent() {
+        CommunityComment comment = mock(CommunityComment.class);
+        when(comment.getUser()).thenReturn(me);
+        when(commentRepository.findByIdAndPost_Id("cmt", "post")).thenReturn(Optional.of(comment));
+
+        service.updateComment("post", "cmt", new CommunityDtos.UpdateCommentRequest("  수정한 댓글  "));
+
+        verify(comment).updateContent("수정한 댓글");
     }
 
     @Test

@@ -32,7 +32,7 @@ import {
   WeeklyStatistics,
 } from '@/types/api';
 
-import { requestData } from './api';
+import { requestData, revokeSession } from './api';
 import { tokenStore } from './token-store';
 
 async function imageFormData(uri: string, fieldName = 'image') {
@@ -60,13 +60,8 @@ export const authApi = {
   checkUsername: (value: string) => requestData<DuplicateCheckResponse>({ method: 'GET', url: '/auth/check/username', params: { value } }),
   checkEmail: (value: string) => requestData<DuplicateCheckResponse>({ method: 'GET', url: '/auth/check/email', params: { value } }),
   checkNickname: (value: string) => requestData<DuplicateCheckResponse>({ method: 'GET', url: '/auth/check/nickname', params: { value } }),
-  async logout() {
-    try {
-      await requestData<null>({ method: 'POST', url: '/auth/logout' });
-    } finally {
-      await tokenStore.clear();
-    }
-  },
+  /** 서버의 로그인 정보를 지운다. 토큰 재발급이나 세션 만료 처리를 거치지 않는다. */
+  logout: () => revokeSession(),
 };
 
 export const userApi = {
@@ -113,12 +108,14 @@ export const feedbackApi = {
 };
 
 export const menuApi = {
+  /** 기기 위치를 쓸 수 없을 때 접속한 네트워크 기준의 대략적인 위치. 알 수 없으면 null. */
+  approximateLocation: () => requestData<{ lat: number; lng: number; city: string } | null>({ method: 'GET', url: '/location/approximate' }),
   summary: () => requestData<MenuSummary>({ method: 'GET', url: '/menu/recommend/summary' }),
   diningOut: (budget?: number) => requestData<{ recommendedCategories: RecommendationCategory[]; appliedBudget: number }>({ method: 'GET', url: '/menu/recommend/dining-out', params: { budget } }),
   homeCooking: (budget?: number) => requestData<{ recommendedCategories: RecommendationCategory[]; appliedBudget: number }>({ method: 'GET', url: '/menu/recommend/home-cooking', params: { budget } }),
   diningItems: (categoryId: string, budget?: number) => requestData<{ categoryName: string; items: DiningMenuItem[] }>({ method: 'GET', url: `/menu/categories/${categoryId}/items`, params: { budget } }),
   diningItem: (itemId: string) => requestData<DiningMenuItem & { ingredients: { name: string; weightGram: number }[] }>({ method: 'GET', url: `/menu/items/${itemId}` }),
-  nearbyStores: (params: { lat: number; lng: number; categoryId: string; radius?: number }) => requestData<{ stores: NearbyStore[] }>({ method: 'GET', url: '/menu/nearby-stores', params }),
+  nearbyStores: (params: { lat: number; lng: number; categoryId: string; radius?: number; keyword?: string }) => requestData<{ stores: NearbyStore[] }>({ method: 'GET', url: '/menu/nearby-stores', params }),
   recipes: (categoryId: string, budget?: number) => requestData<{ categoryName: string; recipes: RecipeSummary[] }>({ method: 'GET', url: '/menu/recipes', params: { categoryId, budget } }),
   recipe: (recipeId: string) => requestData<RecipeDetail>({ method: 'GET', url: `/menu/recipes/${recipeId}` }),
   leftover: () => requestData<{ categoryName: string; recipes: RecipeSummary[] }>({ method: 'POST', url: '/menu/recommend/leftover' }),
@@ -139,10 +136,11 @@ export const communityApi = {
     const data = await imageFormData(uri);
     return requestData<{ foodName: string; calorie: number; carb: number; protein: number; fat: number }>({ method: 'POST', url: '/community/analyze-image', data });
   },
-  async create(body: { imageUri?: string; content: string; eatenAt?: string; calorie?: number; carb?: number; protein?: number; fat?: number }) {
+  async create(body: { imageUri?: string; content: string; eatenAt?: string; foodName?: string; calorie?: number; carb?: number; protein?: number; fat?: number }) {
     const data = body.imageUri ? await imageFormData(body.imageUri) : new FormData();
     data.append('content', body.content);
     if (body.eatenAt) data.append('eatenAt', body.eatenAt);
+    if (body.foodName?.trim()) data.append('foodName', body.foodName.trim());
     for (const key of ['calorie', 'carb', 'protein', 'fat'] as const) {
       if (body[key] !== undefined) data.append(key, String(body[key]));
     }
@@ -150,7 +148,8 @@ export const communityApi = {
   },
   update: (postId: string, content: string) => requestData<null>({ method: 'PUT', url: `/community/posts/${postId}`, data: { content } }),
   remove: (postId: string) => requestData<null>({ method: 'DELETE', url: `/community/posts/${postId}` }),
-  addComment: (postId: string, content: string) => requestData<{ commentId: string }>({ method: 'POST', url: `/community/posts/${postId}/comments`, data: { content } }),
+  addComment: (postId: string, content: string, parentCommentId?: string) => requestData<{ commentId: string }>({ method: 'POST', url: `/community/posts/${postId}/comments`, data: { content, parentCommentId } }),
+  updateComment: (postId: string, commentId: string, content: string) => requestData<null>({ method: 'PUT', url: `/community/posts/${postId}/comments/${commentId}`, data: { content } }),
   removeComment: (postId: string, commentId: string) => requestData<null>({ method: 'DELETE', url: `/community/posts/${postId}/comments/${commentId}` }),
   toggleLike: (postId: string) => requestData<{ isLiked: boolean; likeCount: number }>({ method: 'POST', url: `/community/posts/${postId}/likes` }),
 };

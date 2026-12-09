@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { Card, Header, IconButton, Screen } from '@/components/ui';
+import { Card, Header, IconButton, Screen, Pressable } from '@/components/ui';
 import { font, palette, radii, spacing } from '@/constants/design';
 import { getErrorMessage, isMockMode, simulateRequest } from '@/services/api';
+import { goBack } from '@/services/navigation';
 import { menuApi } from '@/services/bapmeokja-api';
 import { ShoppingList } from '@/types/api';
 
@@ -32,7 +33,7 @@ export default function ShoppingListScreen() {
       .finally(() => setLoading(false));
   }, [recipeId]);
 
-  return <Screen><Header title="장보기 목록" subtitle={list?.recipeName} left={<IconButton label="←" onPress={() => router.back()} />} />
+  return <Screen><Header title="장보기 목록" subtitle={list?.recipeName} left={<IconButton label="←" onPress={() => goBack()} />} />
     {loading ? <ActivityIndicator color={palette.tomato} /> : list ? <>
       <Card><Text style={styles.estimateLabel}>부족한 재료 예상 금액</Text><Text style={styles.estimate}>{list.estimatedTotalCost.toLocaleString()}원</Text></Card>
       {list.shoppingItems.map((item) => <Card key={item.name}><View style={styles.itemHeader}><View><Text style={styles.itemName}>{item.name}</Text><Text style={styles.amount}>필요량 {item.requiredAmount}</Text></View><Text style={[styles.status, item.inFridge && styles.have]}>{item.inFridge ? '냉장고에 있음' : '구매 필요'}</Text></View>{item.products.map((product) => <Pressable key={product.productUrl} style={styles.product} onPress={() => Linking.openURL(product.productUrl)}><View><Text style={styles.mall}>{product.mallName}</Text><Text style={styles.productName}>{product.productName}</Text></View><View style={styles.productRight}><Text style={styles.price}>{product.price.toLocaleString()}원</Text><Text style={styles.open}>판매처 보기 ›</Text></View></Pressable>)}</Card>)}
@@ -42,19 +43,19 @@ export default function ShoppingListScreen() {
 }
 
 const styles = StyleSheet.create({
-  estimateLabel: { color: palette.muted, fontSize: 11 },
+  estimateLabel: { color: palette.muted, fontSize: 12 },
   estimate: { ...font.title, color: palette.ink, marginTop: 4 },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  itemName: { color: palette.ink, fontSize: 15, fontWeight: '900' },
-  amount: { color: palette.muted, fontSize: 10, marginTop: 3 },
-  status: { color: palette.tomato, backgroundColor: palette.tomatoSoft, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 5, fontSize: 9, fontWeight: '900' },
+  itemName: { color: palette.ink, fontSize: 15, fontWeight: '600' },
+  amount: { color: palette.muted, fontSize: 12, marginTop: 3 },
+  status: { color: palette.tomato, backgroundColor: palette.tomatoSoft, overflow: 'hidden', borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 5, fontSize: 12, fontWeight: '600' },
   have: { color: palette.leaf, backgroundColor: palette.leafSoft },
-  product: { marginTop: spacing.md, borderTopWidth: 1, borderTopColor: palette.line, paddingTop: spacing.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  mall: { color: palette.leaf, fontSize: 9, fontWeight: '900' },
-  productName: { color: palette.ink, fontSize: 12, fontWeight: '700', marginTop: 3 },
+  product: { marginTop: spacing.md, paddingTop: spacing.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  mall: { color: palette.leaf, fontSize: 12, fontWeight: '600' },
+  productName: { color: palette.ink, fontSize: 12, fontWeight: '500', marginTop: 3 },
   productRight: { alignItems: 'flex-end' },
-  price: { color: palette.ink, fontSize: 12, fontWeight: '900' },
-  open: { color: palette.muted, fontSize: 9, marginTop: 3 },
+  price: { color: palette.ink, fontSize: 12, fontWeight: '600' },
+  open: { color: palette.muted, fontSize: 12, marginTop: 3 },
   notice: { backgroundColor: palette.surfaceWarm, borderRadius: radii.md, padding: spacing.md },
   noticeText: { ...font.caption, color: palette.muted },
   empty: { minHeight: 300, alignItems: 'center', justifyContent: 'center' },

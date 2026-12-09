@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 백엔드와 웹 화면을 Vercel에 배포한다. 비밀값은 출력하지 않는다.
-# 준비: .env.vercel(AIVEN_SERVICE_URI), .env(GEMINI_API_KEY, 선택), `npx vercel login`
+# 준비: .env.vercel(AIVEN_SERVICE_URI), .env(GEMINI_API_KEY·KAKAO_REST_API_KEY·EXPO_PUBLIC_KAKAO_JS_KEY, 선택), `npx vercel login`
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -13,6 +13,8 @@ AIVEN_SERVICE_URI="$(value_of AIVEN_SERVICE_URI .env.vercel)"
 API_PROJECT="$(value_of VERCEL_API_PROJECT .env.vercel)"; API_PROJECT="${API_PROJECT:-bapmeokja-api}"
 WEB_PROJECT="$(value_of VERCEL_WEB_PROJECT .env.vercel)"; WEB_PROJECT="${WEB_PROJECT:-bapmeokja-web}"
 GEMINI_API_KEY="$(value_of GEMINI_API_KEY .env)"
+KAKAO_REST_API_KEY="$(value_of KAKAO_REST_API_KEY .env)"
+KAKAO_JS_KEY="$(value_of EXPO_PUBLIC_KAKAO_JS_KEY .env)"
 JWT_SECRET="$(value_of JWT_SECRET .env.vercel)"
 [ -n "$AIVEN_SERVICE_URI" ] || { echo "ERROR: .env.vercel에 AIVEN_SERVICE_URI를 넣어 주세요." >&2; exit 1; }
 
@@ -39,7 +41,10 @@ if [ -z "$JWT_SECRET" ]; then
 fi
 
 set_env() { # 프로젝트 폴더, 이름, 값
-  printf '%s' "$3" | $VERCEL env add "$2" --environment production --force --yes --cwd "$1" >/dev/null
+  # EXPO_PUBLIC_ 값은 브라우저에 공개되므로 Vercel이 공개 설정(--type config)을 요구한다.
+  local type_args=()
+  case "$2" in EXPO_PUBLIC_*) type_args=(--type config) ;; esac
+  printf '%s' "$3" | $VERCEL env add "$2" --environment production ${type_args[@]+"${type_args[@]}"} --force --yes --cwd "$1" >/dev/null
 }
 
 deployment_url() { grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' | tail -1; }
@@ -92,6 +97,7 @@ set_env backend DB_PASSWORD "$DB_PASSWORD"
 set_env backend JWT_SECRET "$JWT_SECRET"
 set_env backend SPRING_FLYWAY_ENABLED false
 [ -z "$GEMINI_API_KEY" ] || set_env backend GEMINI_API_KEY "$GEMINI_API_KEY"
+[ -z "$KAKAO_REST_API_KEY" ] || set_env backend KAKAO_REST_API_KEY "$KAKAO_REST_API_KEY"
 # 웹 주소를 알기 전 첫 배포에 필요한 임시 값. 4단계 뒤 실제 주소로 바꾼다.
 set_env backend CORS_ALLOWED_ORIGINS "https://$WEB_PROJECT.vercel.app"
 
@@ -104,6 +110,8 @@ echo "      서버: $API_URL"
 echo "[4/5] 웹 화면 배포"
 set_env . EXPO_PUBLIC_USE_MOCKS false
 set_env . EXPO_PUBLIC_API_URL "$API_URL/v1"
+# 카카오맵 JavaScript 키는 브라우저에 공개되는 키다. 카카오 콘솔에 웹 주소를 등록해야 지도가 뜬다.
+[ -z "$KAKAO_JS_KEY" ] || set_env . EXPO_PUBLIC_KAKAO_JS_KEY "$KAKAO_JS_KEY"
 WEB_DEPLOYMENT="$($VERCEL deploy --prod --yes --cwd . | deployment_url)"
 WEB_URL="$(production_url . "$WEB_DEPLOYMENT")"
 [ -n "$WEB_URL" ] || { echo "ERROR: 웹 주소를 찾지 못했습니다: $WEB_DEPLOYMENT" >&2; exit 1; }

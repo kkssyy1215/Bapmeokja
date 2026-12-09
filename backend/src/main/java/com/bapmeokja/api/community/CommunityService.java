@@ -9,7 +9,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,11 @@ public class CommunityService {
 
     public CommunityDtos.PostListResponse getPosts(int page, int size) {
         Page<CommunityPost> result = postRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size));
+        User user = currentUserProvider.get();
+        List<String> postIds = result.getContent().stream().map(CommunityPost::getId).toList();
+        Set<String> likedIds = postIds.isEmpty()
+                ? Set.of()
+                : new HashSet<>(postLikeRepository.findLikedPostIds(user.getId(), postIds));
         List<CommunityDtos.PostSummary> posts = result.getContent().stream()
                 .map(post -> new CommunityDtos.PostSummary(
                         post.getId(),
@@ -41,7 +48,8 @@ public class CommunityService {
                         post.getCreatedAt(),
                         post.getImageUrl(),
                         post.getLikeCount(),
-                        post.getCommentCount()
+                        post.getCommentCount(),
+                        likedIds.contains(post.getId())
                 ))
                 .toList();
         return new CommunityDtos.PostListResponse(
@@ -81,6 +89,7 @@ public class CommunityService {
             MultipartFile image,
             String content,
             String eatenAt,
+            String foodName,
             Integer calorie,
             Double carb,
             Double protein,
@@ -95,14 +104,16 @@ public class CommunityService {
         validateNutrition(calorie, carb, protein, fat);
         User user = currentUserProvider.get();
         String imageUrl = image == null || image.isEmpty() ? null : imageStorage.store(image);
-        String foodName = calorie == null && carb == null && protein == null && fat == null ? null : "식사";
+        // 영양 정보가 있을 때만 음식 이름을 저장한다. 이름이 없으면 "식사"로 둔다.
+        boolean hasNutrition = calorie != null || carb != null || protein != null || fat != null;
+        String mealName = hasNutrition ? normalizeFoodName(foodName) : null;
         CommunityPost post = new CommunityPost(
                 nextId("post_"),
                 user,
                 content.trim(),
                 imageUrl,
                 parseInstant(eatenAt),
-                foodName,
+                mealName,
                 calorie,
                 carb,
                 protein,
@@ -110,6 +121,17 @@ public class CommunityService {
         );
         postRepository.save(post);
         return new CommunityDtos.CreatePostResponse(post.getId());
+    }
+
+    private String normalizeFoodName(String foodName) {
+        if (foodName == null || foodName.isBlank()) {
+            return "식사";
+        }
+        String trimmed = foodName.trim();
+        if (trimmed.length() > 100) {
+            throw new BusinessException(ErrorCode.INVALID_PARAMETER, "음식 이름은 100자 이내로 입력해주세요.");
+        }
+        return trimmed;
     }
 
     public CommunityDtos.PostDetailResponse getPost(String postId) {
@@ -122,7 +144,8 @@ public class CommunityService {
                         comment.getId(),
                         comment.getUser().getNickname(),
                         comment.getContent(),
-                        comment.getCreatedAt()
+                        comment.getCreatedAt(),
+                        comment.getParentId()
                 ))
                 .toList();
         CommunityDtos.NutritionInfo nutritionInfo = post.getFoodName() == null
@@ -176,7 +199,8 @@ public class CommunityService {
                 nextId("cmt_"),
                 post,
                 user,
-                request.content().trim()
+                request.content().trim(),
+                resolveParentId(postId, request.parentCommentId())
         );
         commentRepository.save(comment);
         post.increaseCommentCount();
@@ -184,12 +208,37 @@ public class CommunityService {
     }
 
     @Transactional
+    public void updateComment(String postId, String commentId, CommunityDtos.UpdateCommentRequest request) {
+        CommunityComment comment = commentRepository.findByIdAndPost_Id(commentId, postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "존재하지 않는 댓글입니다."));
+        requireOwner(comment.getUser().getId(), "본인의 댓글만 수정할 수 있습니다.");
+        comment.updateContent(request.content().trim());
+    }
+
+    @Transactional
     public void deleteComment(String postId, String commentId) {
         CommunityComment comment = commentRepository.findByIdAndPost_Id(commentId, postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "존재하지 않는 댓글입니다."));
         requireOwner(comment.getUser().getId(), "본인의 댓글만 삭제할 수 있습니다.");
-        findLockedPost(postId).decreaseCommentCount();
+        CommunityPost post = findLockedPost(postId);
+        // 댓글을 지우면 달린 답글도 함께 지운다.
+        if (comment.getParentId() == null) {
+            List<CommunityComment> replies = commentRepository.findAllByPost_IdAndParentId(postId, commentId);
+            commentRepository.deleteAll(replies);
+            replies.forEach(reply -> post.decreaseCommentCount());
+        }
+        post.decreaseCommentCount();
         commentRepository.delete(comment);
+    }
+
+    /** 답글은 한 단계만 둔다. 답글에 답글을 달면 원래 댓글 아래에 붙인다. */
+    private String resolveParentId(String postId, String parentCommentId) {
+        if (parentCommentId == null || parentCommentId.isBlank()) {
+            return null;
+        }
+        CommunityComment parent = commentRepository.findByIdAndPost_Id(parentCommentId, postId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "존재하지 않는 댓글입니다."));
+        return parent.getParentId() == null ? parent.getId() : parent.getParentId();
     }
 
     @Transactional

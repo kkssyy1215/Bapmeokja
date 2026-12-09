@@ -48,6 +48,7 @@ public class CommunityController {
             @RequestPart(name = "image", required = false) MultipartFile image,
             @RequestParam String content,
             @RequestParam(required = false) String eatenAt,
+            @RequestParam(required = false) String foodName,
             @RequestParam(required = false) Integer calorie,
             @RequestParam(required = false) Double carb,
             @RequestParam(required = false) Double protein,
@@ -57,6 +58,7 @@ public class CommunityController {
                 image,
                 content,
                 eatenAt,
+                foodName,
                 calorie,
                 carb,
                 protein,
@@ -96,6 +98,16 @@ public class CommunityController {
                         communityService.createComment(postId, request),
                         "댓글이 등록되었습니다."
                 ));
+    }
+
+    @PutMapping("/posts/{postId}/comments/{commentId}")
+    public ApiResponse<Void> updateComment(
+            @PathVariable String postId,
+            @PathVariable String commentId,
+            @Valid @RequestBody CommunityDtos.UpdateCommentRequest request
+    ) {
+        communityService.updateComment(postId, commentId, request);
+        return ApiResponse.success(null, "댓글이 수정되었습니다.");
     }
 
     @DeleteMapping("/posts/{postId}/comments/{commentId}")

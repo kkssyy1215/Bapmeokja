@@ -49,14 +49,21 @@ public class MenuService {
         validateBudget(appliedBudget);
         DailyNutritionSummary consumed = nutritionQueryService.summarizeToday(user);
         String reason = nutritionReason(user, consumed);
+        // 예산 안에서 주문할 수 있는 메뉴를 종류가 아니라 구체적인 메뉴 단위로, 저렴한 순서로 추천한다.
         List<MenuDtos.RecommendedCategory> categories = categoryRepository.findAll().stream()
-                .map(category -> new MenuDtos.RecommendedCategory(
-                        category.getId(),
-                        category.getName(),
-                        category.getIconUrl(),
-                        reason
-                ))
-                .limit(6)
+                .flatMap(category -> itemRepository.findByCategoryIdOrderByAvgPriceAsc(category.getId()).stream()
+                        .filter(item -> item.getAvgPrice() <= appliedBudget)
+                        .map(item -> new MenuDtos.RecommendedCategory(
+                                category.getId(),
+                                category.getName(),
+                                item.getImageUrl(),
+                                reason,
+                                item.getAvgPrice(),
+                                true,
+                                item.getId(),
+                                item.getName()
+                        )))
+                .sorted(Comparator.comparingInt(MenuDtos.RecommendedCategory::estimatedCost))
                 .toList();
         return new MenuDtos.DiningRecommendationResponse(categories, appliedBudget);
     }

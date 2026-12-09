@@ -48,9 +48,12 @@ jobs:
             backend/build/reports/jacoco/test
 
   api-tests:
-    # 실제 MySQL + Spring Boot 컨테이너를 띄우고 57개 API 통합 테스트와 사용자 시나리오 시스템 테스트를 실행한다.
+    # 실제 MySQL + Spring Boot 컨테이너를 띄우고 59개 API 통합 테스트와 사용자 시나리오 시스템 테스트를 실행한다.
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # CI에는 카카오 키가 없어 주변 식당 검색 결과가 비어 있다. 응답 형식과 권한만 확인한다.
+      BAP_PLACE_SEARCH: "off"
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build

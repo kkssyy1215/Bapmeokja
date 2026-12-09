@@ -217,6 +217,8 @@ export type RecommendationCategory = {
   reason: string;
   estimatedCost?: number;
   isWithinBudget?: boolean;
+  itemId?: string;
+  menuName?: string;
 };
 
 export type DiningMenuItem = {
@@ -262,6 +264,10 @@ export type NearbyStore = {
   lng: number;
   distance: number;
   menus: { name: string; calorie: number; price: number }[];
+  /** partner: 밥먹자 제휴 매장, kakao·osm: 지도 서비스에서 찾은 실제 식당 */
+  source?: 'partner' | 'kakao' | 'osm';
+  category?: string | null;
+  placeUrl?: string | null;
 };
 
 export type FridgeIngredient = {
@@ -294,6 +300,8 @@ export type CommunityPostSummary = {
   thumbnailUrl?: string;
   likeCount: number;
   commentCount: number;
+  /** 내가 좋아요를 누른 게시글인지 */
+  isLiked?: boolean;
 };
 
 export type CommunityPostDetail = {
@@ -312,7 +320,7 @@ export type CommunityPostDetail = {
     protein: number;
     fat: number;
   };
-  comments: { commentId: string; authorNickname: string; content: string; createdAt: string }[];
+  comments: { commentId: string; authorNickname: string; content: string; createdAt: string; parentCommentId?: string | null }[];
 };
 
 export type NotificationSettingsRequest = {

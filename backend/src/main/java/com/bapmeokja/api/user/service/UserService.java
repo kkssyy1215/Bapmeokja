@@ -172,9 +172,12 @@ public class UserService {
         refreshTokenRepository.deleteAllByUserId(user.getId());
         deviceRegistrationRepository.deleteAllByUserId(user.getId());
         notificationSettingRepository.deleteByUserId(user.getId());
+        // DB에 저장된 게시글 사진은 탈퇴와 같은 트랜잭션에서 지운다.
+        // afterCommit 안에서 지우면 이미 끝난 트랜잭션에 묶여 DB에 반영되지 않는다(BUG-022).
+        postImages.forEach(communityImageStorage::deleteRecord);
         userRepository.delete(user);
         afterCommit(() -> {
-            postImages.forEach(communityImageStorage::delete);
+            postImages.forEach(communityImageStorage::deleteFile);
             mealImages.forEach(dietImageStorage::delete);
         });
     }
